@@ -1,11 +1,11 @@
 #pragma once
 #include "Array.hpp"
-#include "String.hpp"
+#include "EmbeddedString.h"
 
 namespace sr
 {
-	using JsonStringKey = details::BasicCustomString<10>;
-	using JsonString = details::BasicCustomString<200>;
+	using JsonStringKey = details::EmbeddedString<10>;
+	using JsonString = details::EmbeddedString<200>;
 
 	namespace details
 	{
@@ -46,7 +46,7 @@ namespace sr
 				valueStr += str.char_at(index);
 				++index;
 			}
-			value = valueStr.to_double();
+			value = valueStr.toFloat();
 		}
 
 		template<SizeType N>

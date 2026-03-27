@@ -1,9 +1,10 @@
 ﻿#pragma once
 #pragma warning(disable : 4996)
 #include <type_traits>
+
 #include "MyVariant.h"
 #include "SmartRobotDtos.h"
-#include "../lib/String.hpp"
+#include "../lib/EmbeddedString.h"
 
 namespace sr
 {

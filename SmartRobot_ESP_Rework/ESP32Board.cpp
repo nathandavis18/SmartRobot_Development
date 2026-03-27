@@ -2,7 +2,7 @@
 #include <cmath>
 #include "MessageSerializer.h"
 #include "SmartRobotDtos.h"
-#include "String.hpp"
+#include "EmbeddedString.h"
 #include "ESP32Board.hpp"
 #include "SmartRobot_Rework_ESP.hpp"
 
@@ -267,7 +267,7 @@ namespace ESP32Board
 		serialReceiveBuff.clear();
 	}
 
-	// Start all of the serial communications and connect to Mobius server
+	// Start all the serial communications and connect to Mobius server
 	void setup()
 	{
 		Serial.begin(9600);

@@ -1,23 +1,23 @@
 ﻿#include "SmartRobot.h"
 #include "../lib/Array.hpp"
-#include "../lib/String.hpp"
+#include "../lib/EmbeddedString.h"
 #include "../lib/JsonDict.hpp"
 #include "../../SmartRobot_Uno_Rework/UnoBoard.hpp"
 #include "../../SmartRobot_Uno_Rework/SmartRobot_Rework_Uno.hpp"
 
 namespace helpers
 {
-	float get_degrees(const float radians)
+	constexpr float get_degrees(const float radians)
 	{
-		return radians * 180 / 3.14;
+		return radians * 180 / 3.14f;
 	}
 
-	float get_radians(const float degrees)
+	constexpr float get_radians(const float degrees)
 	{
-		return degrees * 3.14 / 180;
+		return degrees * 3.14f / 180;
 	}
 
-	bool should_spin_clockwise(const float currentHeading, const float newHeading)
+	constexpr bool should_spin_clockwise(const float currentHeading, const float newHeading)
 	{
 		if (currentHeading <= 0)
 		{

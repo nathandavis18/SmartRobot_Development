@@ -14,7 +14,7 @@ namespace sr
 	{
 		try
 		{
-			split<2>(msg.substring<HeaderString>(1, msg.index_of('}') - 1), headerParts);
+			split<2>(msg.substring<HeaderString>(1, msg.indexOf('}') - 1), headerParts);
 			if (headerParts.size() < 2)
 			{
 				goto clearandend;
@@ -27,11 +27,11 @@ namespace sr
 			else if (headerParts[1] == "Distance")
 			{
 				outObj.type = MsgFromRobotType::Distance;
-				other = msg.substring<DefaultString>(msg.index_of('}') + 1);
+				other = msg.substring<DefaultString>(msg.indexOf('}') + 1);
 				split<3>(other.substring<HeaderString>(0), distanceParts);
-				outObj.distance = distanceParts[0].to_double();
-				outObj.velocity = distanceParts[1].to_double();
-				outObj.heading = distanceParts[2].to_double();
+				outObj.distance = distanceParts[0].toFloat();
+				outObj.velocity = distanceParts[1].toFloat();
+				outObj.heading = distanceParts[2].toFloat();
 			}
 			else
 			{
@@ -49,26 +49,26 @@ namespace sr
 
 	void deserializePathAssignment(const DefaultString& msg, PathAssignment& pa)
 	{
-		SplitsString part = msg.substring<SplitsString>(0, msg.index_of(','));
-		pa.pathID = part.to_int();
+		SplitsString part = msg.substring<SplitsString>(0, msg.indexOf(','));
+		pa.pathID = part.toInt();
 
-		unsigned int currentIndex = msg.index_of(',') + 1;
+		unsigned int currentIndex = msg.indexOf(',') + 1;
 		while (currentIndex < msg.length())
 		{
 			if (msg.char_at(currentIndex) == '[')
 			{
-				split<6>(msg.substring<HeaderString>(currentIndex, msg.index_of(']', currentIndex) - currentIndex), waypointParts);
+				split<6>(msg.substring<HeaderString>(currentIndex, msg.indexOf(']', currentIndex) - currentIndex), waypointParts);
 
-				wp.pointID = waypointParts[0].to_int();
-				wp.desiredVelocity = waypointParts[1].to_double();
-				wp.point.x = waypointParts[2].to_double();
-				wp.point.y = waypointParts[3].to_double();
-				wp.point.z = waypointParts[4].to_double();
-				wp.heading = waypointParts[5].to_double();
+				wp.pointID = waypointParts[0].toInt();
+				wp.desiredVelocity = waypointParts[1].toFloat();
+				wp.point.x = waypointParts[2].toFloat();
+				wp.point.y = waypointParts[3].toFloat();
+				wp.point.z = waypointParts[4].toFloat();
+				wp.heading = waypointParts[5].toFloat();
 
 				pa.waypoints.insert_back(wp);
 
-				currentIndex = msg.index_of(']', currentIndex);
+				currentIndex = msg.indexOf(']', currentIndex);
 				waypointParts.clear();
 			}
 			++currentIndex;
@@ -81,8 +81,8 @@ namespace sr
 		split<2>(msg.substring<HeaderString>(0), teleopParts);
 		if (teleopParts.size() == 2)
 		{
-			outObj.velocity = teleopParts[0].to_double();
-			outObj.turnRate = teleopParts[1].to_double();
+			outObj.velocity = teleopParts[0].toFloat();
+			outObj.turnRate = teleopParts[1].toFloat();
 		}
 		teleopParts.clear();
 	}
@@ -90,12 +90,12 @@ namespace sr
 	void deserialize(const DefaultString& msg, MyVariant& outObj)
 	{
 		if (msg.length() > 0)
-			split<2>(msg.substring<HeaderString>(1, msg.index_of('}') - 1), headerParts);
+			split<2>(msg.substring<HeaderString>(1, msg.indexOf('}') - 1), headerParts);
 
 		if (headerParts[1] == "PathAssignment")
 		{
 			outObj.value.pa = PathAssignment();
-			other = msg.substring<DefaultString>(msg.index_of('}') + 1);
+			other = msg.substring<DefaultString>(msg.indexOf('}') + 1);
 
 			outObj.alternative = MyVariant::alternative_t::pathassignment;
 			deserializePathAssignment(other, outObj.value.pa);
@@ -107,7 +107,7 @@ namespace sr
 		else if (headerParts[1] == "TeleopCommand")
 		{
 			outObj.value.tc = TeleopCommand();
-			other = msg.substring<DefaultString>(msg.index_of('}') + 1);
+			other = msg.substring<DefaultString>(msg.indexOf('}') + 1);
 
 			outObj.alternative = MyVariant::alternative_t::teleop;
 			deserializeTeleopCommand(other, outObj.value.tc);

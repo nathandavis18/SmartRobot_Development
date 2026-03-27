@@ -3,15 +3,11 @@
 
 SmartRobot robot;
 void setup() {
-  // put your setup code here, to run once:
-  robot.SmartRobotInit();
+	robot.SmartRobotInit();
 }
 
 void loop() {
-  // put your main code here, to run repeatedly:
-  if(!robot.isMoving)
-    robot.getSerialData();
-  else{
-    robot.updateDistanceData();
-  }
+	robot.handle_incoming_data();
+    if (robot.isMoving)
+        robot.updateDistanceData();
 }

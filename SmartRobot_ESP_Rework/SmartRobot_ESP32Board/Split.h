@@ -1,13 +1,13 @@
 ﻿#pragma once
 #pragma warning(disable : 4996)
 
-#include "../lib/String.hpp"
+#include "../lib/EmbeddedString.h"
 #include "../lib/Array.hpp"
 
 namespace sr
 {
 	template<unsigned int size>
-	void split(const HeaderString& data, MyArray<SplitsString, size>& arr, char delimiter = ',')
+	void split(const HeaderString& data, MyArray<SplitsString, size>& arr, const char delimiter = ',')
 	{
 		unsigned int currentPos = 0;
 		if (data.char_at(currentPos) == '[' || data.char_at(currentPos) == '{')
@@ -16,7 +16,7 @@ namespace sr
 		unsigned int dataBegin = currentPos;
 		while (currentPos < data.length())
 		{
-			currentPos = data.index_of(delimiter, currentPos);
+			currentPos = data.indexOf(delimiter, currentPos);
 
 			if (currentPos != dataBegin && currentPos < data.length())
 			{

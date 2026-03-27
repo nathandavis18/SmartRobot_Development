@@ -6,7 +6,7 @@ namespace sr
 	class DeviceDriver_Key
 	{
 	public:
-		void KeyInit(void);
+		void KeyInit();
 
 #define PIN_KEY 2
 #define KEYVALUE_MAX 4
@@ -17,8 +17,8 @@ namespace sr
 	class DeviceDriver_Voltage
 	{
 	public:
-		void VoltageInit(void);
-		float getAnalogue(void);
+		void VoltageInit();
+		float getAnalogue();
 
 	private:
 #define PIN_A3  (17)
@@ -29,7 +29,7 @@ namespace sr
 	class DeviceDriver_Motor
 	{
 	public:
-		void MotorInit(void);
+		void MotorInit();
 
 		// For the direction, false means reverse, true means forward
 		void setMotorControl(bool leftDirection, uint8_t leftSpeed, bool rightDirection, uint8_t rightSpeed);

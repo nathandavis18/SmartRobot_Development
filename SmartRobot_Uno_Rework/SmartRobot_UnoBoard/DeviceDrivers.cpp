@@ -6,7 +6,7 @@ namespace sr
 {
 	uint8_t DeviceDriver_Key::keyValue = 0;
 
-	static void attachPinChangeInterrupt_GetKeyValue(void)
+	static void attachPinChangeInterrupt_GetKeyValue()
 	{
 		DeviceDriver_Key ddKey;
 		static uint32_t keyValue_time = 0;
@@ -36,9 +36,9 @@ namespace sr
 
 	float DeviceDriver_Voltage::getAnalogue()
 	{
-		float volt = (analogRead(PIN_VOLTAGE) * 0.0375);
+		float volt = analogRead(PIN_VOLTAGE) * 0.0375f;
 
-		volt = volt + (volt * 0.08);
+		volt = volt + (volt * 0.08f);
 
 		return volt;
 	}

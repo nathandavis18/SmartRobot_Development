@@ -4,7 +4,6 @@
 #include <thread>
 #include <iostream>
 #include <memory>
-#include <array>
 #include <Arduino.h>
 #include <MinimalSocket/udp/UdpSocket.h>
 
