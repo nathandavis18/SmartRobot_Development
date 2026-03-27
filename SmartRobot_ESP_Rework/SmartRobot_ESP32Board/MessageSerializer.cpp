@@ -7,7 +7,7 @@ namespace sr
 	MyArray<SplitsString, 2> headerParts;
 	MyArray<SplitsString, 6> waypointParts;
 	MyArray<SplitsString, 3> distanceParts;
-	MyArray<SplitsString, 2> teleopParts;
+	MyArray<SplitsString, 3> teleopParts;
 	Waypoint wp;
 
 	bool deserializeRobotMessage(const DefaultString& msg, RobotMessageData& outObj)
@@ -78,11 +78,12 @@ namespace sr
 
 	void deserializeTeleopCommand(const DefaultString& msg, TeleopCommand& outObj)
 	{
-		split<2>(msg.substring<HeaderString>(0), teleopParts);
-		if (teleopParts.size() == 2)
+		split<3>(msg.substring<HeaderString>(0), teleopParts);
+		if (teleopParts.size() == 3)
 		{
 			outObj.velocity = teleopParts[0].toFloat();
 			outObj.turnRate = teleopParts[1].toFloat();
+			outObj.direction = teleopParts[2].toInt();
 		}
 		teleopParts.clear();
 	}

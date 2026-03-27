@@ -140,6 +140,7 @@ namespace ESP32Board
 			prevX = wp.point.x;
 			prevY = wp.point.y;
 			
+			//serialSendBuff.concat("{\"type\":1");
 			serialSendBuff.concat("{\"v\":");
 			serialSendBuff.concat(vel);
 			serialSendBuff.concat(",\"h\":");
@@ -169,7 +170,7 @@ namespace ESP32Board
 	void send_stop_to_robot()
 	{
 		Serial.println(F("Stopping robot"));
-		serialSendBuff = "{stop}";
+		serialSendBuff = "{\"type\":0}";
 		send_message_to_robot();
 	}
 
@@ -177,6 +178,17 @@ namespace ESP32Board
 	{
 		Serial.println(F("Handling teleop command"));
 		Serial.println(std::to_string(cmd.velocity) + "," + std::to_string(cmd.turnRate));
+
+		serialSendBuff = "{\"type\":2";
+		serialSendBuff.concat(",\"v\":");
+		serialSendBuff.concat(cmd.velocity);
+		serialSendBuff.concat(",\"h\":");
+		serialSendBuff.concat(cmd.turnRate);
+		serialSendBuff.concat(",\"d\":");
+		serialSendBuff.concat(cmd.direction);
+		serialSendBuff.concat("}");
+
+		send_message_to_robot();
 	}
 
 	void read_single_message_from_mobius()

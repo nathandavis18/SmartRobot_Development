@@ -130,15 +130,6 @@ namespace sr
 		{
 			segments.clear();
 
-			if (receiveBuffer == "{stop}")
-			{
-				const float distanceMoved = _currentVelocity * (timeDiff / 1000.0) * 5;
-				stopRobot();
-				sendDistanceMoved(distanceMoved);
-				receiveBuffer.clear();
-				return;
-			}
-
 			int strIndex = 0;
 			MyDictionary dict;
 
@@ -152,16 +143,36 @@ namespace sr
 
 				parse_json(splitDataBuffer, dict);
 
-				Command currentSegment;
-				currentSegment.velocity = dict["v"];
-				currentSegment.distance = dict["d"];
-				currentSegment.heading = helpers::get_degrees(dict["h"]);
-				
+				int type = dict.contains_key("type") ? static_cast<int>(dict["type"]) : 1;
+				if (type == 0)
+				{
+					const float distanceMoved = _currentVelocity * (timeDiff / 1000.0) * 5;
+					stopRobot();
+					sendDistanceMoved(distanceMoved);
+					receiveBuffer.clear();
+					dict.clear();
+					splitDataBuffer.clear();
+					return;
+				}
+
+				Command currentCommand;
+				currentCommand.velocity = dict["v"];
+				currentCommand.heading = dict["h"];
+				currentCommand.distance = dict["d"];
+
 				dict.clear();
 				splitDataBuffer.clear();
 
-				segments.insert_back(currentSegment);
-				++strIndex;
+				if (type == 1)
+				{
+					currentCommand.heading = helpers::get_degrees(currentCommand.heading);
+					segments.insert_back(currentCommand);
+					++strIndex;
+				}
+				else if (type == 2)
+				{
+					executeTeleopCommand(currentCommand);
+				}
 			}
 
 			receiveBuffer.clear();
@@ -172,6 +183,87 @@ namespace sr
 		}
 		else if (receiveBuffer.length() && receiveBuffer.char_at(0) != '{') 
 			receiveBuffer.clear();
+	}
+
+	static float teleopDistance = 0;
+	static const float teleopEpsilon = 0.05;
+	void SmartRobot::executeTeleopCommand(const Command& command)
+	{
+		int16_t speedUnits = 0;
+		if (fabs(command.velocity) > teleopEpsilon)
+			speedUnits = fabs(command.velocity) / 100 * 255 * static_cast<int>(command.distance);
+		if (speedUnits > 255)
+			speedUnits = 255;
+
+		_currentVelocity = speedUnits / 35;
+
+		moveFromTeleop(speedUnits, command.heading, static_cast<int>(command.distance) == 1);
+		teleopDistance += (millis() - lastDistanceUpdateTime) / 1000.0 * _currentVelocity * 3;
+		lastDistanceUpdateTime = millis();
+		if (fabs(teleopDistance) > teleopEpsilon)
+		{
+			sendDistanceMoved(teleopDistance);
+			teleopDistance = 0;
+		}
+		else
+			sendDistanceMoved(0);
+	}
+
+	void SmartRobot::moveFromTeleop(int16_t speedUnits, const float turnRate, bool forward)
+	{
+		bool turnDirection = turnRate > 0;
+		if (speedUnits == 0)
+		{
+			speedUnits = 150 * (fabs(turnRate) / 100);
+			if (turnDirection)
+			{
+				_motorControl.setMotorControl(true, speedUnits, false, speedUnits);
+				_currentHeading -= speedUnits / 10;
+			}
+			else
+			{
+				_motorControl.setMotorControl(false, speedUnits, true, speedUnits);
+				_currentHeading += speedUnits / 10;
+			}
+		}
+		else
+		{
+			float turnOffset = 1;
+			if (fabs(turnRate) > teleopEpsilon)
+				turnOffset += fabs(turnRate) / 100;
+			if (forward)
+			{
+				if (turnDirection)
+				{
+					_motorControl.setMotorControl(true, speedUnits, true, speedUnits / turnOffset);
+					if (turnOffset > 1)
+						_currentHeading -= speedUnits / 30 * turnOffset;
+				}
+				else
+				{
+					_motorControl.setMotorControl(true, speedUnits / turnOffset, true, speedUnits);
+					if (turnOffset > 1)
+						_currentHeading += speedUnits / 30 * turnOffset;
+				}
+			}
+			else
+			{
+				if (turnDirection)
+				{
+					_motorControl.setMotorControl(false, speedUnits / turnOffset, false, speedUnits);
+					if (turnOffset > 1)
+						_currentHeading -= speedUnits / 30 * turnOffset;
+				}
+				else
+				{
+					_motorControl.setMotorControl(false, speedUnits, false, speedUnits / turnOffset);
+					if (turnOffset > 1)
+						_currentHeading -= speedUnits / 30 * turnOffset;
+				}
+			}
+		}
+		if (_currentHeading < -180) _currentHeading += 360;
+		else if (_currentHeading > 180) _currentHeading -= 360;
 	}
 
 	void SmartRobot::startCommand()
