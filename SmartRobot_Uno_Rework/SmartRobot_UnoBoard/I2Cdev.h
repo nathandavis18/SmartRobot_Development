@@ -1,4 +1,6 @@
-#pragma once
+#ifndef _I2CDEV_H_
+#define _I2CDEV_H_
+#include <stdint.h>
 #define I2CDEV_IMPLEMENTATION       I2CDEV_ARDUINO_WIRE
 #define I2CDEV_IMPLEMENTATION_WARNINGS
 #define I2CDEV_ARDUINO_WIRE         1
@@ -17,8 +19,6 @@
     #if I2CDEV_IMPLEMENTATION == I2CDEV_I2CMASTER_LIBRARY
         #include <I2C.h>
     #endif
-#else
-#include <Arduino.h>
 #endif
 #define I2CDEV_DEFAULT_READ_TIMEOUT     1000
 class I2Cdev {
@@ -152,4 +152,5 @@ class I2Cdev {
         #define cbi(sfr, bit) (_SFR_BYTE(sfr) &= ~_BV(bit))
     #endif
     extern TwoWire Wire;
+#endif
 #endif

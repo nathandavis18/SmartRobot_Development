@@ -1,4 +1,5 @@
-﻿#pragma once
+#ifndef _SmartRobot_
+#define _SmartRobot_
 #include <Arduino.h>
 #include "DeviceDrivers.h"
 
@@ -56,3 +57,4 @@ namespace sr
 		static constexpr float angleEpsilon = 3.0f;
 	};
 }
+#endif

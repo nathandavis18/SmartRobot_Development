@@ -1,10 +1,10 @@
-﻿#pragma once
+#pragma once
 #pragma warning(disable : 4996)
 #include <type_traits>
 
 #include "MyVariant.h"
 #include "SmartRobotDtos.h"
-#include "../lib/EmbeddedString.h"
+#include "EmbeddedString.h"
 
 namespace sr
 {

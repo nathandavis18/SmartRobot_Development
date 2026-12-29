@@ -1,4 +1,4 @@
-﻿#include "MessageSerializer.h"
+#include "MessageSerializer.h"
 #include "Split.h"
 
 namespace sr
@@ -17,6 +17,7 @@ namespace sr
 			split<2>(msg.substring<HeaderString>(1, msg.indexOf('}') - 1), headerParts);
 			if (headerParts.size() < 2)
 			{
+				outObj.clear();
 				goto clearandend;
 			}
 
@@ -35,7 +36,7 @@ namespace sr
 			}
 			else
 			{
-				outObj.type == MsgFromRobotType::None;
+				outObj.clear();
 			}
 		clearandend:
 			distanceParts.clear();

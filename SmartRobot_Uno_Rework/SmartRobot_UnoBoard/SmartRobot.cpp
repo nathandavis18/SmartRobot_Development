@@ -1,23 +1,22 @@
-﻿#include "SmartRobot.h"
-#include "../lib/Array.hpp"
-#include "../lib/EmbeddedString.h"
-#include "../lib/JsonDict.hpp"
-#include "../../SmartRobot_Uno_Rework/UnoBoard.hpp"
+#include "SmartRobot.h"
+#include "Array.h"
+#include "EmbeddedString.h"
+#include "JsonDict.h"
 #include "../../SmartRobot_Uno_Rework/SmartRobot_Rework_Uno.hpp"
 
 namespace helpers
 {
 	constexpr float get_degrees(const float radians)
 	{
-		return radians * 180 / 3.14f;
+		return radians * 180 / 3.14;
 	}
 
 	constexpr float get_radians(const float degrees)
 	{
-		return degrees * 3.14f / 180;
+		return degrees * 3.14 / 180;
 	}
 
-	constexpr bool should_spin_clockwise(const float currentHeading, const float newHeading)
+	bool should_spin_clockwise(const float currentHeading, const float newHeading)
 	{
 		if (currentHeading <= 0)
 		{
@@ -70,22 +69,22 @@ namespace sr
 	using namespace UnoBoard;
 
 	// These are the string buffers to use for different things. Pre-allocated memory, so no memory overflows
-	TinyString sendBuffer;
-	DefaultString receiveBuffer;
-	JsonString splitDataBuffer;
+	static TinyString sendBuffer;
+	static DefaultString receiveBuffer;
+	static JsonString splitDataBuffer;
 
 	// The array of segments to execute
-	uint8_t currentSegmentIndex = 0;
-	MyArray<SmartRobot::Command, 15> segments;
+	static uint8_t currentSegmentIndex = 0;
+	static MyArray<SmartRobot::Command, 15> segments;
 
 	// Some timer variables to track distance updates
-	unsigned long lastDistanceUpdateTime = 0;
-	unsigned long currentInterval;
-	unsigned long timeDiff;
+	static unsigned long lastDistanceUpdateTime = 0;
+	static unsigned long currentInterval;
+	static unsigned long timeDiff;
 
 	void send_message()
 	{
-		sendBuffer.concat('\x1b');
+		sendBuffer.concat('?');
 		Serial.print(sendBuffer.c_str());
 		sendBuffer.clear();
 	}
@@ -116,7 +115,7 @@ namespace sr
 		while (x--)
 		{
 			c = Serial.read();
-			if (c == '\x1b')
+			if (c == '?')
 			{
 				send_message();
 				break;
@@ -126,7 +125,7 @@ namespace sr
 				receiveBuffer += c;
 		}
 
-		if (c == '\x1b' && receiveBuffer.char_at(0) == '{')
+		if (c == '?' && receiveBuffer.char_at(0) == '{')
 		{
 			segments.clear();
 
@@ -171,6 +170,7 @@ namespace sr
 				}
 				else if (type == 2)
 				{
+					receiveBuffer.clear();
 					executeTeleopCommand(currentCommand);
 				}
 			}
@@ -179,34 +179,41 @@ namespace sr
 			send_message();
 
 			currentSegmentIndex = 0;
-			startCommand();
+			if (segments.size() > 0)
+				startCommand();
 		}
 		else if (receiveBuffer.length() && receiveBuffer.char_at(0) != '{') 
 			receiveBuffer.clear();
 	}
 
 	static float teleopDistance = 0;
-	static const float teleopEpsilon = 0.05;
+	static const float teleopEpsilon = 0.5;
 	void SmartRobot::executeTeleopCommand(const Command& command)
 	{
+		if (command.distance == 0 && fabs(command.heading) < teleopEpsilon)
+		{
+			stopRobot();
+			sendDistanceMoved(teleopDistance);
+			teleopDistance = 0;
+			return;
+		}
+
 		int16_t speedUnits = 0;
 		if (fabs(command.velocity) > teleopEpsilon)
-			speedUnits = fabs(command.velocity) / 100 * 255 * static_cast<int>(command.distance);
+			speedUnits = fabs(command.velocity) / 100 * 255;
 		if (speedUnits > 255)
 			speedUnits = 255;
 
-		_currentVelocity = speedUnits / 35;
+		_currentVelocity = speedUnits / 35 * static_cast<int>(command.distance);
 
-		moveFromTeleop(speedUnits, command.heading, static_cast<int>(command.distance) == 1);
-		teleopDistance += (millis() - lastDistanceUpdateTime) / 1000.0 * _currentVelocity * 3;
+		moveFromTeleop(speedUnits, command.heading, command.distance > 0);
+		teleopDistance += (millis() - lastDistanceUpdateTime) / 1000.0 * _currentVelocity / 3;
 		lastDistanceUpdateTime = millis();
-		if (fabs(teleopDistance) > teleopEpsilon)
+		if (fabs(teleopDistance) > 0.05)
 		{
 			sendDistanceMoved(teleopDistance);
 			teleopDistance = 0;
 		}
-		else
-			sendDistanceMoved(0);
 	}
 
 	void SmartRobot::moveFromTeleop(int16_t speedUnits, const float turnRate, bool forward)
@@ -217,12 +224,12 @@ namespace sr
 			speedUnits = 150 * (fabs(turnRate) / 100);
 			if (turnDirection)
 			{
-				_motorControl.setMotorControl(true, speedUnits, false, speedUnits);
+				_motorControl.setMotorControl(false, speedUnits, true, speedUnits);
 				_currentHeading -= speedUnits / 10;
 			}
 			else
 			{
-				_motorControl.setMotorControl(false, speedUnits, true, speedUnits);
+				_motorControl.setMotorControl(true, speedUnits, false, speedUnits);
 				_currentHeading += speedUnits / 10;
 			}
 		}
@@ -235,13 +242,13 @@ namespace sr
 			{
 				if (turnDirection)
 				{
-					_motorControl.setMotorControl(true, speedUnits, true, speedUnits / turnOffset);
+					_motorControl.setMotorControl(true, speedUnits / turnOffset, true, speedUnits);
 					if (turnOffset > 1)
 						_currentHeading -= speedUnits / 30 * turnOffset;
 				}
 				else
 				{
-					_motorControl.setMotorControl(true, speedUnits / turnOffset, true, speedUnits);
+					_motorControl.setMotorControl(true, speedUnits, true, speedUnits / turnOffset);
 					if (turnOffset > 1)
 						_currentHeading += speedUnits / 30 * turnOffset;
 				}

@@ -1,4 +1,5 @@
-#pragma once
+#ifndef _DeviceDrivers_
+#define _DeviceDrivers_
 #include <stdint.h>
 
 namespace sr
@@ -50,3 +51,4 @@ namespace sr
 #define DIRECTION_VOID 3
 	};
 }
+#endif

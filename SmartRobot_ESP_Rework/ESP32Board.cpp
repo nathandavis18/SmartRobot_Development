@@ -3,8 +3,7 @@
 #include "MessageSerializer.h"
 #include "SmartRobotDtos.h"
 #include "EmbeddedString.h"
-#include "ESP32Board.hpp"
-#include "SmartRobot_Rework_ESP.hpp"
+#include "./SmartRobot_Rework_ESP.hpp"
 
 namespace ESP32Board 
 {
@@ -34,7 +33,7 @@ namespace ESP32Board
 	MessageToSend messageToSend = MessageToSend::AttitudeMsg;
 
 	// These are the final X and Y positions from the waypoint assignment, just to align the robot with the path since it can't track its own position
-	double finalX = 0, finalY = 0;
+	static double finalX = 0, finalY = 0;
 
 	// Some stuff for communicating with the Uno board
 	constexpr uint8_t RXD2 = 3;
@@ -49,11 +48,11 @@ namespace ESP32Board
 	sr::DefaultString serialReceiveBuff, serialSendBuff;
 
 	// Start the WiFi connection to communicate with Mobius
-	void connect_to_wifi() 
+	void connect_to_wifi()
 	{
 		if (WiFi.status() == WL_CONNECTED) return;
 		WiFi.begin(ssid, pass);
-		while(WiFi.status() != WL_CONNECTED) 
+		while (WiFi.status() != WL_CONNECTED)
 			delay(50);
 	}
 
@@ -67,7 +66,7 @@ namespace ESP32Board
 
 	void send_message_to_robot()
 	{
-		serialSendBuff.concat('\x1b');
+		serialSendBuff.concat('?');
 		Serial.print(F("Sending to robot: ")); Serial.println(serialSendBuff.substring<sr::DefaultString>(0, serialSendBuff.length() - 1).c_str());
 
 		Serial2.print(serialSendBuff.c_str());
@@ -104,18 +103,18 @@ namespace ESP32Board
 
 		switch (messageToSend)
 		{
-			case MessageToSend::AttitudeMsg:
-				sr::serialize<sr::Attitude>(attitude, udpSendBuff);
-				messageToSend = MessageToSend::PositionMsg;
-				break;
-			case MessageToSend::PositionMsg:
-				sr::serialize<sr::Position>(position, udpSendBuff);
-				messageToSend = MessageToSend::VelocityMsg;
-				break;
-			case MessageToSend::VelocityMsg:
-				sr::serialize<sr::Velocity>(velocity, udpSendBuff);
-				messageToSend = MessageToSend::AttitudeMsg;
-				break;
+		case MessageToSend::AttitudeMsg:
+			sr::serialize<sr::Attitude>(attitude, udpSendBuff);
+			messageToSend = MessageToSend::PositionMsg;
+			break;
+		case MessageToSend::PositionMsg:
+			sr::serialize<sr::Position>(position, udpSendBuff);
+			messageToSend = MessageToSend::VelocityMsg;
+			break;
+		case MessageToSend::VelocityMsg:
+			sr::serialize<sr::Velocity>(velocity, udpSendBuff);
+			messageToSend = MessageToSend::AttitudeMsg;
+			break;
 		}
 		send_message_to_mobius();
 	}
@@ -131,7 +130,9 @@ namespace ESP32Board
 		double vel, heading, distance;
 		double prevX = position.x, prevY = position.y;
 
-		for(int i = 0; i < pa.waypoints.size(); ++i)
+		serialSendBuff = "";
+
+		for (int i = 0; i < pa.waypoints.size(); ++i)
 		{
 			const sr::Waypoint& wp = pa.waypoints.at(i);
 			vel = wp.desiredVelocity;
@@ -139,8 +140,7 @@ namespace ESP32Board
 			distance = std::sqrt(std::pow(wp.point.x - prevX, 2) + std::pow(wp.point.y - prevY, 2));
 			prevX = wp.point.x;
 			prevY = wp.point.y;
-			
-			//serialSendBuff.concat("{\"type\":1");
+
 			serialSendBuff.concat("{\"v\":");
 			serialSendBuff.concat(vel);
 			serialSendBuff.concat(",\"h\":");
@@ -149,7 +149,7 @@ namespace ESP32Board
 			serialSendBuff.concat(distance);
 			serialSendBuff.concat("}");
 
-			if(i < pa.waypoints.size() - 1)
+			if (i < pa.waypoints.size() - 1)
 				serialSendBuff.concat("~");
 		}
 
@@ -177,7 +177,6 @@ namespace ESP32Board
 	void handle_teleop_command(const sr::TeleopCommand& cmd)
 	{
 		Serial.println(F("Handling teleop command"));
-		Serial.println(std::to_string(cmd.velocity) + "," + std::to_string(cmd.turnRate));
 
 		serialSendBuff = "{\"type\":2";
 		serialSendBuff.concat(",\"v\":");
@@ -198,7 +197,7 @@ namespace ESP32Board
 		if (bytesAvailable)
 		{
 			char c = 0;
-			while (bytesAvailable--) 
+			while (bytesAvailable--)
 			{
 				c = udpSocket.read();
 				if (c == '\x1b')
@@ -207,20 +206,20 @@ namespace ESP32Board
 			}
 
 			sr::deserialize(udpReceiveBuff, variant);
-			switch(variant.alternative)
+			switch (variant.alternative)
 			{
-				case sr::MyVariant::alternative_t::pathassignment:
-					ack_path_assignment(variant.value.pa);
-					handle_incoming_path_assignment(variant.value.pa);
-					break;
-				case sr::MyVariant::alternative_t::stop:
-					send_stop_to_robot();
-					break;
-				case sr::MyVariant::alternative_t::teleop:
-					handle_teleop_command(variant.value.tc);
-					break;
-				default:
-					break;
+			case sr::MyVariant::alternative_t::pathassignment:
+				ack_path_assignment(variant.value.pa);
+				handle_incoming_path_assignment(variant.value.pa);
+				break;
+			case sr::MyVariant::alternative_t::stop:
+				send_stop_to_robot();
+				break;
+			case sr::MyVariant::alternative_t::teleop:
+				handle_teleop_command(variant.value.tc);
+				break;
+			default:
+				break;
 			}
 			lastMessageTime = millis();
 			udpReceiveBuff.clear();
@@ -254,10 +253,10 @@ namespace ESP32Board
 		if (bytesAvailable)
 		{
 			char c = 0;
-			while(bytesAvailable--)
+			while (bytesAvailable--)
 			{
 				c = Serial2.read();
-				if (c == '\x1b')
+				if (c == '?')
 					break;
 				serialReceiveBuff += c;
 			}
@@ -292,9 +291,9 @@ namespace ESP32Board
 	// Main loop
 	void loop()
 	{
-		if(WiFi.status() != WL_CONNECTED)
+		if (WiFi.status() != WL_CONNECTED)
 			connect_to_wifi();
-		if (millis() - lastMessageTime > connectionTimeoutMs) 
+		if (millis() - lastMessageTime > connectionTimeoutMs)
 		{
 			connected = false;
 			send_asset_connection_message();

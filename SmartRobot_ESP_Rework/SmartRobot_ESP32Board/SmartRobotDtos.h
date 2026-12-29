@@ -1,7 +1,7 @@
 #pragma once
 #pragma warning(disable : 4996)
 
-#include "../lib/Array.hpp"
+#include "Array.h"
 
 namespace sr
 {

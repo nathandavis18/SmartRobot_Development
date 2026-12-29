@@ -1,8 +1,8 @@
-﻿#pragma once
+#pragma once
 #pragma warning(disable : 4996)
 
-#include "../lib/EmbeddedString.h"
-#include "../lib/Array.hpp"
+#include "EmbeddedString.h"
+#include "Array.h"
 
 namespace sr
 {
